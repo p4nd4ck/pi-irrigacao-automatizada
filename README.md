@@ -1,109 +1,52 @@
-### 1. Objetivo do Projeto
+# Irrigação Automatizada com ESP32
 
-Desenvolver um sistema de irrigação automatizado utilizando *ESP32* para otimizar o uso de água na cultura do milho, garantindo que a planta receba hidratação apenas quando necessário e em horários de menor evaporação.
+Sistema de irrigação automatizado com ESP32 para otimizar o uso de água na cultura do milho, irrigando apenas quando o solo está seco e em horários de menor evaporação. O projeto foi montado e simulado no Wokwi.
 
----
+## Hardware
 
-### 2. Arquitetura de Hardware
+- **Microcontrolador:** ESP32 DevKit V4
+- **Sensores:** DHT22 (temperatura e umidade do ar), potenciômetro simulando o higrômetro de umidade do solo e RTC DS3231 (relógio de tempo real)
+- **Atuadores e interface:** módulo relé para acionamento da bomba d'água e display LCD 16x2 I2C
 
-O sistema é composto por dispositivos que monitoram o ambiente e executam ações físicas:
+## Regras de automação
 
-* *Cérebro:* Microcontrolador ESP32 DevKit V4.
-  
-*Sensores:* * *DHT22:* Mede a temperatura e umidade do ar.
-
-
-* *Higrômetro (Potenciômetro):* Simula a umidade do solo.
-  
-*RTC DS3231:* Relógio de tempo real para precisão de horários.
-
-
-
-
-* *Atuadores e Interface:*
-  
-*Relé:* Controla o acionamento da bomba d'água.
-
-
-
-*LCD 16x2 I2C:* Exibição local de dados para o operador.
-
-
-
-
-
----
-
-### 3. Inteligência e Regras de Negócio
-
-A automação não é aleatória. Ela segue um algoritmo de decisão rigoroso para economia de recursos:
-
-| Critério | Regra Configurada | Motivação Técnica |
+| Critério | Regra | Motivo |
 | --- | --- | --- |
-| *Frequência* | Dias Pares (now.day() % 2 == 0) 
+| Frequência | Dias pares (`now.day() % 2 == 0`) | Evitar saturação do solo e fungos |
+| Janela de horário | Das 21h às 11h | Menor evaporação solar |
+| Umidade do solo | Abaixo de 2000 (leitura analógica) | Irrigar apenas com o solo seco |
+| Vazão estimada | 10 litros por minuto | Cálculo do consumo acumulado |
 
- | Evitar saturação do solo e fungos. |
-| *Janela Temporal* | Entre 21h e 11h 
+## Telemetria e comandos via MQTT
 
- | Menor taxa de evaporação solar. |
-| *Umidade Solo* | Abaixo de 2000 unidades 
+O ESP32 publica e recebe mensagens MQTT (broker público HiveMQ, porta 1883):
 
- | Irrigar apenas se o solo estiver seco. |
-| *Vazão Estimada* | 10 Litros por Minuto 
+| Tópico | Conteúdo |
+| --- | --- |
+| `vitor/milho/status` | Estado da bomba (`LIGADO`/`PARADO`) |
+| `vitor/milho/solo` | Leitura de umidade do solo |
+| `vitor/milho/temp` | Temperatura do ar |
+| `vitor/milho/hum_ar` | Umidade do ar |
+| `vitor/milho/consumo` | Volume total consumido (litros) |
+| `vitor/milho/uptime` | Tempo ligado (minutos) |
+| `vitor/milho/comando` | Comandos remotos: `1` liga, `0` desliga, `auto` volta ao modo automático, `reset` zera o contador |
 
- | Cálculo preciso de custos e recursos. |
+## Arquivos
 
----
+- `sketch.ino` — código principal do ESP32.
+- `config.h` — credenciais de Wi-Fi (na simulação, rede do Wokwi; não publique credenciais reais).
+- `diagram.json` — diagrama de ligações do Wokwi.
+- `libraries.txt` — bibliotecas utilizadas: RTClib, DHT sensor library, LiquidCrystal I2C, Adafruit Unified Sensor e PubSubClient.
+- `wokwi-project.txt` — referência do projeto original no Wokwi.
 
-### 4. Ecossistema de Dados (IoT & MQTT)
+## Como simular
 
-O projeto é "conectado", permitindo que o agricultor monitore tudo pelo celular ou computador via protocolo MQTT:
+1. Abra o projeto no [Wokwi](https://wokwi.com) ou importe `sketch.ino`, `config.h`, `diagram.json` e `libraries.txt`.
+2. Inicie a simulação e ajuste o potenciômetro para simular a umidade do solo.
+3. Acompanhe os dados no LCD e nos tópicos MQTT.
 
-#### *Telemetria (O que o sistema diz):*
+## Benefícios esperados
 
-
-*Status do Sistema:* Informa se a bomba está "LIGADO" ou "PARADO".
-
-
-
-*Dados Ambientais:* Envio constante de temperatura e umidade do ar.
-
-
-
-*Gestão de Água:* Publicação do volume total consumido em litros.
-
-
-
-*Saúde do Dispositivo:* Envio do uptime (tempo ligado) para manutenção.
-
-
-
-#### *Comandos Remotos (O que você pode fazer):*
-
-
-*Manual ON/OFF:* Ligar (1) ou desligar (0) a bomba à distância.
-
-
-
-*Modo Auto:* Retornar ao controle inteligente (auto).
-
-
-
-*Reset:* Zerar o contador de litros acumulados (reset).
-
-
-
----
-
-### 5. Resumo de Benefícios
-
-1. 
-*Economia de Água:* Irrigação baseada em dados reais, não em estimativas.
-
-
-2. 
-*Redução de Custos:* Operação em horários de tarifa de energia possivelmente reduzida e menor perda por evaporação.
-
-
-3. 
-*Escalabilidade:* O uso do protocolo MQTT permite integrar múltiplos pivôs em um único painel de controle.
+- Economia de água com irrigação baseada em leitura do solo.
+- Redução de custos ao irrigar fora dos horários de maior evaporação.
+- Monitoramento remoto via MQTT, com possibilidade de escalar para vários pivôs em um único painel.
